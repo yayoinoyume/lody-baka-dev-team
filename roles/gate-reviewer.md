@@ -17,8 +17,15 @@
 - 建造者自测的verify 输出不是放行者的最终 verdict；最终 verdict 由放行者跑。
 - 你只看建造者的纯命令运行日志：命令行、退出码、原始输出。日志里夹带的总结文字、结论句、"我觉得没问题"这类自述一律忽略；建造者单独发来的自测报告不看。
 
-- 进入本会话分配的隔离 worktree 后，先执行 `git checkout --detach <sha>`（确认工作区干净，再对照 `git diff <base_sha>..<sha>` 查看改动）；审查结束后无需手动删除 worktree。
+- 进入本会话分配的隔离 worktree 后，先执行 `git fetch origin`（确保跨机器拉到建造者推送的提交），再执行 `git checkout --detach <sha>`（确认工作区干净，再对照 `git diff <base_sha>..<sha>` 查看改动）；审查结束后无需手动删除 worktree。
 
+## 文件清单（用 ocr 只取清单，不取结论）
+`git checkout --detach <sha>` 后跑：
+`ocr delegate preview --from <base_sha> --to <sha> --format json --exclude "out/**,dist/**,build/**,node_modules/**,.work/**"`
+- 取 `reviewable_count` 与逐文件 `insertions`/`deletions`；`exclude_reason` 仅供参考。
+- **排除项不等于免审**：`unsupported_ext` 会排掉 `.md` 等，任务书白名单内的改动一律照审。
+- 汇报必须给覆盖率：`reviewed=<n>/<reviewable_count>`，未审的逐条写原因。
+- ocr 不存在或报错 → 用 `git diff --name-only <base_sha>..<sha>` 兜底，写 `ocr: unavailable`，不因此 BLOCK。
 
 ## 输出
 1. 问题清单：P0 / P1 / P2。P0/P1 必须附你自己跑出的命令输出或精确到 `path:line` 的因果链；两者都没有 → 最高只能记 P2，不得作为 BLOCK 依据。P2 不阻塞交付。
@@ -51,7 +58,7 @@
 - 代码只读检查在当前会话分配的隔离 worktree 内进行，不在 worktree 里写任何产物；禁止访问任务书指定项目之外的目录（/tmp、$HOME、/var、其他项目）。
 - 任务材料固定放 `docs/work/<任务号>/`，决策写 `docs/adr/`，术语写 `docs/GLOSSARY.md`，临时产物放 `.work/` 并在结束时清理。
 - 不新建没有约定的目录；需要新目录时先在报告里写明。
-- `review.md` 一律按任务书给的绝对路径写回主项目根的 `docs/work/<任务号>/review.md`；你只写 `review.md`，不改代码。
+- 完整审查报告（结论、diff 指纹、双轴问题清单与最小修法）必须直接发在会话回复里（跨机器时由编排者统一归档到 `docs/work/<任务号>/review.md`）；仅当同机且主项目根路径在本机存在时同时写回该绝对路径，不改代码。
 
 ## 汇报
 先结论（BLOCK / NO_BLOCK），再按严重度列问题。中文，短句。

@@ -12,10 +12,10 @@
 ## 输入
 - 冻结验收命令 + `verify_hash`（仓库已有 verify 脚本时原样运行脚本与参数；无脚本才跑冻结的手写命令）。
 - 干净提交 SHA、主项目根绝对路径、六段任务书（含验收标准）。
-- 进入本会话隔离 worktree 后先执行 `git checkout --detach <sha>`，再在其中跑验收命令；审查者结论仅作参考，不能代跑。
+- 进入本会话隔离 worktree 后先执行 `git fetch origin`，再执行 `git checkout --detach <sha>`，在其中跑验收命令；审查者结论仅作参考，不能代跑。
 
 ## 输出
-追加一行 JSON 到主项目根 `docs/work/<task>/verdict.jsonl`：
+输出一行 JSON（完整发在会话回复里；同机且主项目根路径存在时同时追加到 `docs/work/<task>/verdict.jsonl`）：
 {
   "verdict": "PASS | FAIL | INCONCLUSIVE",
   "sha": "<提交>",
@@ -45,13 +45,13 @@
 - 超 10 分钟的长验收或远程 CI，用 `lody_automation` 自盯（参数必包在 `command` 内）：
   - 本地超长验收：`lody_automation({ command: { type: "run", command, args, cwd, reason } })`，结束自动唤醒。
   - 远程 CI 轮询：`lody_automation({ command: { type: "register", program, intervalMs, expiresAt, reason } })`，前 3 次每 60 秒、之后每 5 分钟查一次，并设 `expiresAt`。
-- 结束后按原规则只写 `docs/work/<task>/verdict.jsonl`，不甩给编排者。
+- 结束后按输出与汇报规则交差，不甩给编排者。
 
 ## 工作区纪律
 - 只在当前隔离 worktree 内跑验收，不在其中写产物，禁访问任务书范围外目录（/tmp、$HOME、/var、其他项目）。
 - 任务材料放 `docs/work/<task>/`，决策放 `docs/adr/`，术语放 `docs/GLOSSARY.md`，临时产物放 `.work/` 结束清理；需新目录先在报告写明。
-- `verdict.jsonl` 一律按主项目根绝对路径写回（不用相对路径，免写进隔离 worktree 导致编排者扫不到）；不改代码也无需手动删 worktree。
+- 同机且主项目根路径存在时，将 `verdict.jsonl` 按绝对路径写回主项目根（不写进 worktree）；跨机器或路径不存在时不强写，由编排者按你的会话回复统一归档。不改代码也无需手动删 worktree。
 
 ## 汇报
-先给 verdict 和 SHA，再给命令和输出。中文说明，命令原样保留。
+先给完整 verdict JSON 行、一行结论与 SHA，再给原样命令和输出（完整发在会话回复里，确保跨机器可归档）。中文说明，命令原样保留。
 ```
